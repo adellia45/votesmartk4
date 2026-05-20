@@ -171,7 +171,12 @@ class ThankYouScreen extends StatelessWidget {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => MyProfileScreen(user: user),
+builder: (context) => ProfileScreen(
+  title: 'Profile Saya',
+  kategori: 'user',
+  canVote: false,
+  user: widget.user,
+),
                         ),
                       );
                     },

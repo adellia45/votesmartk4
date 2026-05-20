@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
-import 'profile_screen.dart';
+import 'my_profile_screen.dart';
 import 'package:votesmartk4/models/user_model.dart';
 
 class KandidatScreen extends StatefulWidget {
@@ -177,15 +177,18 @@ class _KandidatScreenState extends State<KandidatScreen> {
                 final result = await Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => ProfileScreen(
-                      title: profileTitle,
-                      kandidatId: kandidat["id"],
-                      nama: kandidat["nama"],
-                      visi: kandidat["visi"],
-                      misi: List<String>.from(kandidat["misi"]),
-                      kategori: widget.kategori,
-                      user: widget.user, // ← TAMBAHKAN INI
-                    ),
+builder: (context) => ProfileScreen(
+  title: 'Profile $profileTitle',
+  kandidatId: kandidat["id"],
+  nama: kandidat["nama"],
+  visi: kandidat["visi"],
+  misi: kandidat["misi"] is List
+      ? List<String>.from(kandidat["misi"])
+      : [],
+  kategori: widget.kategori.toLowerCase(),
+  user: widget.user,
+  canVote: true,
+),
                   ),
                 );
 

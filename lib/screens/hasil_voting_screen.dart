@@ -14,9 +14,11 @@ class _HasilVotingScreenState extends State<HasilVotingScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
 
+  // Data Pilketos
   List<Map<String, dynamic>> _pilketosList = [];
   int _totalPilketos = 0;
 
+  // Data Pilketum
   List<Map<String, dynamic>> _pilketumList = [];
   int _totalPilketum = 0;
 
@@ -40,6 +42,7 @@ class _HasilVotingScreenState extends State<HasilVotingScreen>
 
   Future<void> _fetchResults() async {
     try {
+      // Fetch Pilketos
       final res1 = await http.get(
         Uri.parse('$_baseUrl/get_results.php?kategori=pilketos'),
       );
@@ -49,6 +52,7 @@ class _HasilVotingScreenState extends State<HasilVotingScreen>
         _totalPilketos = data1['data']['total_suara'];
       }
 
+      // Fetch Pilketum
       final res2 = await http.get(
         Uri.parse('$_baseUrl/get_results.php?kategori=pilketum'),
       );
@@ -110,6 +114,14 @@ class _HasilVotingScreenState extends State<HasilVotingScreen>
                 dividerColor: Colors.transparent,
                 labelColor: const Color(0xFF0245A3),
                 unselectedLabelColor: Colors.white.withOpacity(0.7),
+                labelStyle: GoogleFonts.inter(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                ),
+                unselectedLabelStyle: GoogleFonts.inter(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
                 tabs: const [
                   Tab(text: 'Pilketos'),
                   Tab(text: 'Pilketum'),
@@ -122,22 +134,7 @@ class _HasilVotingScreenState extends State<HasilVotingScreen>
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: Color(0xFF0245A3)))
           : _error != null
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.error_outline, size: 48, color: Colors.grey[400]),
-                      const SizedBox(height: 12),
-                      Text(_error!, style: GoogleFonts.inter(color: Colors.grey[600])),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: _fetchResults,
-                        style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0245A3)),
-                        child: Text('Coba Lagi', style: GoogleFonts.inter(color: Colors.white)),
-                      ),
-                    ],
-                  ),
-                )
+              ? _buildError()
               : TabBarView(
                   controller: _tabController,
                   children: [
@@ -145,6 +142,25 @@ class _HasilVotingScreenState extends State<HasilVotingScreen>
                     _buildResultContent(_pilketumList, _totalPilketum),
                   ],
                 ),
+    );
+  }
+
+  Widget _buildError() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.error_outline, size: 48, color: Colors.grey[400]),
+          const SizedBox(height: 12),
+          Text(_error!, style: GoogleFonts.inter(color: Colors.grey[600])),
+          const SizedBox(height: 16),
+          ElevatedButton(
+            onPressed: _fetchResults,
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0245A3)),
+            child: Text('Coba Lagi', style: GoogleFonts.inter(color: Colors.white)),
+          ),
+        ],
+      ),
     );
   }
 
@@ -158,12 +174,14 @@ class _HasilVotingScreenState extends State<HasilVotingScreen>
       );
     }
 
+    // Cari suara tertinggi untuk scale bar chart
     int maxSuara = list[0]['suara'] > 0 ? list[0]['suara'] : 1;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
         children: [
+          // ── Card Total Suara ──
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(20),
@@ -212,6 +230,7 @@ class _HasilVotingScreenState extends State<HasilVotingScreen>
 
           const SizedBox(height: 24),
 
+          // ── List Peringkat ──
           ...list.asMap().entries.map((entry) {
             int index = entry.key;
             var item = entry.value;
@@ -248,7 +267,7 @@ class _HasilVotingScreenState extends State<HasilVotingScreen>
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isTop ? Colors.white : Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: isTop
             ? Border.all(color: const Color(0xFF0245A3), width: 2)
@@ -263,8 +282,10 @@ class _HasilVotingScreenState extends State<HasilVotingScreen>
       ),
       child: Column(
         children: [
+          // Baris atas: Ranking & Nama & Suara
           Row(
             children: [
+              // Badge ranking
               Container(
                 width: 32,
                 height: 32,
@@ -288,6 +309,7 @@ class _HasilVotingScreenState extends State<HasilVotingScreen>
 
               const SizedBox(width: 14),
 
+              // Nama
               Expanded(
                 child: Text(
                   nama,
@@ -299,6 +321,7 @@ class _HasilVotingScreenState extends State<HasilVotingScreen>
                 ),
               ),
 
+              // Jumlah suara
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -323,20 +346,23 @@ class _HasilVotingScreenState extends State<HasilVotingScreen>
           ),
 
           const SizedBox(height: 12),
+          // Bar chart
           ClipRRect(
             borderRadius: BorderRadius.circular(6),
             child: SizedBox(
               height: 10,
               child: Stack(
                 children: [
+                  // Background
                   Container(
                     decoration: BoxDecoration(
                       color: const Color(0xFFE3EBF6),
                       borderRadius: BorderRadius.circular(6),
                     ),
                   ),
+                  // Foreground (bar)
                   FractionallySizedBox(
-                    widthFactor: percentage,
+                    widthFactor: percentage, // ← FIX: pakai ini
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 800),
                       curve: Curves.easeOutCubic,

@@ -223,7 +223,9 @@ class _PilihVotingScreenState extends State<PilihVotingScreen> {
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
-                                        builder: (context) => MyProfileScreen(user: widget.user),
+builder: (context) => MyProfileScreen(
+  user: widget.user,
+),
                                       ),
                                     );
                                   },

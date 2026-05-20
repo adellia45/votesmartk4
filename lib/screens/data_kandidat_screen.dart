@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
-import 'profile_screen.dart';
+import 'my_profile_screen.dart';
 
 class DataKandidatScreen extends StatefulWidget {
   const DataKandidatScreen({super.key});
@@ -19,7 +19,8 @@ class _DataKandidatScreenState extends State<DataKandidatScreen>
   bool _isLoading = true;
   String? _error;
 
-  final String _baseUrl = 'http://localhost:8080/latihanvotesmartk4_api';
+  // Sesuaikan IP ini dengan IP komputer Anda (bukan localhost jika di HP)
+  final String _baseUrl = 'http://10.0.2.2:8080/latihanvotesmartk4_api'; 
 
   @override
   void initState() {
@@ -40,24 +41,33 @@ class _DataKandidatScreenState extends State<DataKandidatScreen>
       final resPilketos = await http.get(
         Uri.parse('$_baseUrl/get_kandidat.php?kategori=pilketos'),
       );
-      final dataPilketos = jsonDecode(resPilketos.body);
-      if (dataPilketos['success']) {
-        _pilketosList = List<Map<String, dynamic>>.from(dataPilketos['data']);
+      
+      // PERBAIKAN 1: Cek statusCode agar tidak crash saat server error
+      if (resPilketos.statusCode == 200) {
+        final dataPilketos = jsonDecode(resPilketos.body);
+        if (dataPilketos['success']) {
+          _pilketosList = List<Map<String, dynamic>>.from(dataPilketos['data']);
+        }
+      } else {
+        throw Exception('Server error: ${resPilketos.statusCode}');
       }
 
       // Fetch Pilketum
       final resPilketum = await http.get(
         Uri.parse('$_baseUrl/get_kandidat.php?kategori=pilketum'),
       );
-      final dataPilketum = jsonDecode(resPilketum.body);
-      if (dataPilketum['success']) {
-        _pilketumList = List<Map<String, dynamic>>.from(dataPilketum['data']);
+
+      if (resPilketum.statusCode == 200) {
+        final dataPilketum = jsonDecode(resPilketum.body);
+        if (dataPilketum['success']) {
+          _pilketumList = List<Map<String, dynamic>>.from(dataPilketum['data']);
+        }
       }
 
       setState(() {});
     } catch (e) {
       setState(() {
-        _error = 'Gagal terhubung ke server';
+        _error = 'Gagal terhubung ke server: ${e.toString()}';
       });
     } finally {
       setState(() {
@@ -139,7 +149,6 @@ class _DataKandidatScreenState extends State<DataKandidatScreen>
     );
   }
 
-  /// Widget error
   Widget _buildError() {
     return Center(
       child: Column(
@@ -147,7 +156,7 @@ class _DataKandidatScreenState extends State<DataKandidatScreen>
         children: [
           Icon(Icons.error_outline, size: 48, color: Colors.grey[400]),
           const SizedBox(height: 12),
-          Text(_error!, style: GoogleFonts.inter(color: Colors.grey[600])),
+          Text(_error!, style: GoogleFonts.inter(color: Colors.grey[600]), textAlign: TextAlign.center),
           const SizedBox(height: 16),
           ElevatedButton(
             onPressed: _fetchAllKandidat,
@@ -159,7 +168,6 @@ class _DataKandidatScreenState extends State<DataKandidatScreen>
     );
   }
 
-  /// Widget list kandidat per kategori
   Widget _buildKandidatList(List<Map<String, dynamic>> list, String kategori) {
     if (list.isEmpty) {
       return Center(
@@ -173,18 +181,22 @@ class _DataKandidatScreenState extends State<DataKandidatScreen>
     return ListView.builder(
       padding: const EdgeInsets.all(20),
       itemCount: list.length,
+      // PERBAIKAN 2: Tambahkan index di itemBuilder
       itemBuilder: (context, index) {
         final kandidat = list[index];
-        return _buildKandidatCard(kandidat, kategori);
+        return _buildKandidatCard(kandidat, kategori, index + 1); // Kirim nomor urut
       },
     );
   }
 
-  /// Widget kartu kandidat
-  Widget _buildKandidatCard(Map<String, dynamic> kandidat, String kategori) {
+  Widget _buildKandidatCard(Map<String, dynamic> kandidat, String kategori, int noUrut) {
     final profileTitle = kategori == 'Pilketos'
         ? 'Calon Ketua OSIS'
         : 'Calon Ketua MPK';
+
+    // PERBAIKAN 3: Ambil nama foto dari database
+    final String fotoName = kandidat["foto"] ?? 'default.png';
+    final String fotoUrl = '$_baseUrl/foto/$fotoName'; // Sesuaikan path folder foto di API Anda
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -202,7 +214,7 @@ class _DataKandidatScreenState extends State<DataKandidatScreen>
       ),
       child: Row(
         children: [
-          // Nomor urut
+          // Nomor urut (Sekarang menggunakan index + 1)
           Container(
             width: 36,
             height: 36,
@@ -212,7 +224,7 @@ class _DataKandidatScreenState extends State<DataKandidatScreen>
             ),
             child: Center(
               child: Text(
-                '${kandidat["id"]}', // atau bisa pakai index + 1
+                '$noUrut', 
                 style: GoogleFonts.inter(
                   color: const Color(0xFF0245A3),
                   fontSize: 14,
@@ -224,15 +236,16 @@ class _DataKandidatScreenState extends State<DataKandidatScreen>
 
           const SizedBox(width: 14),
 
-          // Foto
+          // Foto (Sekarang menggunakan Image.network dari database)
           ClipRRect(
             borderRadius: BorderRadius.circular(50),
-            child: Image.asset(
-              'assets/images/kandidat1.png',
+            child: Image.network(
+              fotoUrl,
               width: 50,
               height: 50,
               fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) {
+                // Jika foto kosong atau error, tampilkan icon person
                 return Container(
                   width: 50,
                   height: 50,
@@ -258,7 +271,7 @@ class _DataKandidatScreenState extends State<DataKandidatScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  kandidat["nama"],
+                  kandidat["nama"] ?? 'Nama Tidak Diketahui',
                   style: GoogleFonts.inter(
                     color: const Color(0xFF1A1A2E),
                     fontSize: 15,
@@ -292,10 +305,10 @@ class _DataKandidatScreenState extends State<DataKandidatScreen>
                       kandidatId: kandidat["id"],
                       nama: kandidat["nama"],
                       visi: kandidat["visi"],
-                      misi: List<String>.from(kandidat["misi"]),
+                      misi: List<String>.from(kandidat["misi"] ?? []),
                       kategori: kategori.toLowerCase(),
-                      user: null,    // ← null karena belum login
-                      canVote: false, // ← FALSE = tanpa tombol voting
+                      user: null,
+                      canVote: false,
                     ),
                   ),
                 );
